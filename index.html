@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#183c32">
+  <meta name="description" content="Control local de cuentas, gastos e ingresos.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mis gastos">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Mis gastos</title>
+</head>
+<body>
+  <div class="app-frame">
+    <header class="topbar">
+      <a class="brand" href="#inicio" data-view="home" aria-label="Mis gastos, inicio">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-name">Mis gastos</span>
+      </a>
+      <div class="topbar-tools">
+        <button class="icon-button install-button" id="install-help" type="button" aria-label="Cómo instalar en iPhone" title="Cómo instalar en iPhone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="side-rail" aria-label="Navegación principal">
+        <p class="rail-label">TU ESPACIO</p>
+        <nav class="primary-nav" aria-label="Secciones">
+          <button class="nav-item is-active" type="button" data-view="home" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span>
+          </button>
+          <button class="nav-item" type="button" data-view="analysis">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15v-4m5 4V7m5 8v-6"/></svg><span>Resumen mensual</span>
+          </button>
+          <button class="nav-item" type="button" data-view="history">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16M2 5h.01M2 12h.01M2 19h.01"/></svg><span>Movimientos</span>
+          </button>
+          <button class="nav-item" type="button" data-view="distribution">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-3m4 3V7m4 8v-6m4 6V9"/></svg><span>Distribución</span>
+          </button>
+        </nav>
+        <div class="rail-note">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          <span>Datos guardados en este dispositivo</span>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <section class="screen is-visible" id="screen-home" aria-labelledby="page-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">CONTROL DIARIO</p>
+              <h1 id="page-title">Tu dinero, claro.</h1>
+            </div>
+            <time id="today-label" class="today-label"></time>
+          </div>
+
+          <div class="home-grid">
+            <div class="home-primary">
+              <section class="balance-panel" aria-labelledby="balance-label">
+                <div class="balance-topline">
+                  <span id="balance-label">TOTAL NETO</span>
+                  <span class="balance-symbol" aria-hidden="true">↗</span>
+                </div>
+                <p class="balance-amount" id="total-balance">$0 MXN</p>
+                <p class="balance-caption" id="account-count">0 cuentas</p>
+                <div class="balance-rule" aria-hidden="true"></div>
+                <div class="balance-foot">
+                  <span>Disponible entre todas tus cuentas</span>
+                  <span class="balance-spark" aria-hidden="true">◒</span>
+                </div>
+              </section>
+
+              <div class="primary-actions">
+                <button class="button button-primary button-expense" id="new-expense" type="button">
+                  <span class="button-plus" aria-hidden="true">+</span>
+                  <span><strong>Registrar gasto</strong><small>Elige cuenta y categoría</small></span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </button>
+                <button class="button button-secondary" id="new-income" type="button">
+                  <span class="income-icon" aria-hidden="true">↓</span>
+                  <span>Registrar ingreso</span>
+                </button>
+                <button class="button button-secondary transfer-button" id="new-transfer" type="button">
+                  <span class="transfer-icon" aria-hidden="true">⇄</span>
+                  <span>Mover dinero</span>
+                </button>
+              </div>
+
+              <section class="section-block recent-block" aria-labelledby="recent-title">
+                <div class="section-heading">
+                  <h2 id="recent-title">Últimos movimientos</h2>
+                  <button class="text-button" type="button" data-view="history">Ver todos <span aria-hidden="true">→</span></button>
+                </div>
+                <div id="recent-list" class="movement-list"></div>
+              </section>
+            </div>
+
+            <aside class="home-aside">
+              <section class="section-block accounts-block" aria-labelledby="accounts-title">
+                <div class="section-heading">
+                  <div>
+                    <p class="eyebrow">DISTRIBUCIÓN</p>
+                    <h2 id="accounts-title">Cuentas y deuda</h2>
+                  </div>
+                  <button class="icon-button add-account-button" id="new-account" type="button" aria-label="Añadir cuenta" title="Añadir cuenta">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+                  </button>
+                </div>
+                <div id="account-list" class="account-list"></div>
+              </section>
+              <div class="aside-note">
+                <span class="note-mark" aria-hidden="true">✳</span>
+                <div><strong>Tu registro, a tu manera.</strong><p>Organiza el dinero por cuenta y revisa cómo se distribuyen tus gastos.</p></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-analysis" aria-labelledby="analysis-title" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">TENDENCIAS</p><h1 id="analysis-title">Resumen mensual</h1></div>
+          </div>
+          <div class="month-control" aria-label="Cambiar mes">
+            <button class="icon-button" id="previous-month" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <p id="month-label" class="month-label"></p>
+            <button class="icon-button" id="next-month" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <div class="analysis-layout">
+            <section class="analysis-total" aria-labelledby="analysis-total-label">
+              <p class="eyebrow" id="analysis-total-label">TOTAL DEL MES</p>
+              <p class="analysis-amount" id="month-total"></p>
+              <p class="analysis-caption" id="month-transaction-count"></p>
+              <div class="total-accent" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </section>
+            <section class="category-report" aria-labelledby="category-report-title">
+              <div class="section-heading"><div><p class="eyebrow">EN QUÉ SE FUE</p><h2 id="category-report-title">Por categoría</h2></div></div>
+              <div id="category-report" class="category-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-history" aria-labelledby="history-title" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">REGISTRO</p><h1 id="history-title">Movimientos</h1></div>
+            <button class="button button-primary history-add" id="history-add" type="button"><span aria-hidden="true">+</span> Nuevo</button>
+          </div>
+          <div class="history-toolbar">
+            <p id="history-count" class="history-count"></p>
+            <label class="filter-control"><span class="sr-only">Filtrar movimientos</span><select id="history-filter"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option><option value="transfer">Transferencias</option></select></label>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </section>
+
+        <section class="screen" id="screen-distribution" aria-labelledby="distribution-title" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">PLAN DE INGRESO</p><h1 id="distribution-title">Distribución</h1></div>
+          </div>
+          <div class="distribution-intro">Una guía personal para repartir tu salario. Es informativa y no modifica los saldos de tus cuentas.</div>
+          <section class="salary-panel" aria-labelledby="salary-label">
+            <label for="salary-amount"><span class="eyebrow" id="salary-label">MI SALARIO</span><span class="salary-input"><span>$</span><input id="salary-amount" type="text" inputmode="decimal" placeholder="0" aria-label="Salario mensual en pesos mexicanos"><span>MXN</span></span></label>
+            <div class="salary-context"><span>Por repartir</span><strong id="salary-total-label">$0</strong></div>
+          </section>
+          <div class="allocation-toolbar">
+            <div><p class="eyebrow">DESTINO DEL DINERO</p><h2>¿Cuánto aparto?</h2></div>
+            <div class="allocation-mode" role="group" aria-label="Modo de captura">
+              <button type="button" class="allocation-mode-option is-selected" data-allocation-mode="amount">Importe</button>
+              <button type="button" class="allocation-mode-option" data-allocation-mode="percent">Porcentaje</button>
+            </div>
+          </div>
+          <div class="allocation-list" id="allocation-list"></div>
+          <div class="daily-remainder" id="daily-remainder"></div>
+          <p class="allocation-warning" id="allocation-warning" hidden>Los importes apartados superan tu salario. Ajusta la distribución para que el restante no sea negativo.</p>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="Navegación">
+      <button class="mobile-nav-item is-active" type="button" data-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+      <button class="mobile-nav-item" type="button" data-view="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15v-4m5 4V7m5 8v-6"/></svg><span>Resumen</span></button>
+      <button class="mobile-nav-item" type="button" data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16M2 5h.01M2 12h.01M2 19h.01"/></svg><span>Movimientos</span></button>
+      <button class="mobile-nav-item" type="button" data-view="distribution"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-3m4 3V7m4 8v-6m4 6V9"/></svg><span>Distribución</span></button>
+    </nav>
+  </div>
+
+  <dialog class="form-dialog" id="movement-dialog">
+    <form id="movement-form" novalidate>
+      <div class="dialog-heading"><div><p class="eyebrow">MOVIMIENTO</p><h2 id="movement-dialog-title">Nuevo gasto</h2></div><button class="icon-button dialog-close" type="button" data-close="movement-dialog" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
+      <div class="type-switch" role="group" aria-label="Tipo de movimiento">
+        <button class="type-option is-selected" type="button" data-kind="expense">Gasto</button>
+        <button class="type-option" type="button" data-kind="income">Ingreso</button>
+        <button class="type-option" type="button" data-kind="transfer">Transferencia</button>
+      </div>
+      <label class="field-label">Concepto<input id="movement-title" name="title" type="text" maxlength="60" placeholder="Ej. Compra del súper" required autocomplete="off"></label>
+      <div class="form-row">
+        <label class="field-label">Importe<div class="amount-input"><input id="movement-amount" name="amount" type="text" inputmode="decimal" placeholder="0" required><span>$ MXN</span></div></label>
+        <label class="field-label">Fecha<input id="movement-date" name="date" type="date" required></label>
+      </div>
+      <label class="field-label" id="source-account-label">Cuenta<select id="movement-account" name="account" required></select></label>
+      <label class="field-label destination-field" id="destination-field" hidden>Cuenta destino<select id="movement-destination" name="destination"></select></label>
+      <div class="field-label category-field" id="category-field"><span>Categoría</span><div class="category-select-row"><select id="movement-category" name="category"></select><button class="icon-button category-add-toggle" id="toggle-category-form" type="button" aria-label="Añadir categoría" title="Añadir categoría"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg></button></div>
+        <div class="category-inline-form" id="category-inline-form" hidden><select id="new-category-parent" aria-label="Categoría principal"><option>Gastos fijos</option><option>Gastos necesarios</option><option>Gustos</option></select><input id="new-category-name" maxlength="32" type="text" placeholder="Nombre de categoría" aria-label="Nombre de categoría"><button class="button button-small" id="save-new-category" type="button">Añadir</button></div>
+      </div>
+      <label class="field-label income-category-field" id="income-category-field" hidden>Categoría de ingreso<select id="income-category" name="incomeCategory"><option>Salario</option><option>Bonos</option><option>Pagos</option></select></label>
+      <p class="form-error" id="movement-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="movement-dialog">Cancelar</button><button class="button button-primary" type="submit" id="save-movement">Guardar</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="form-dialog account-dialog" id="account-dialog">
+    <form id="account-form" novalidate>
+      <div class="dialog-heading"><div><p class="eyebrow">TU DINERO</p><h2 id="account-dialog-title">Nueva cuenta</h2></div><button class="icon-button dialog-close" type="button" data-close="account-dialog" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
+      <label class="field-label" id="account-name-label">Nombre de la cuenta<input id="account-name" name="name" type="text" maxlength="36" placeholder="Ej. Cuenta diaria" required></label>
+      <label class="field-label" id="opening-label">Saldo inicial<div class="amount-input"><input id="account-opening" name="opening" type="text" inputmode="decimal" placeholder="0" required><span>MXN</span></div></label>
+      <p class="form-error" id="account-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="account-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar cuenta</button></div>
+      <button class="delete-account-button" id="delete-account" type="button" hidden>Eliminar cuenta</button>
+    </form>
+  </dialog>
+
+  <dialog class="help-dialog" id="install-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">ACCESO RÁPIDO</p><h2>Añádela a tu inicio</h2></div><button class="icon-button dialog-close" type="button" data-close="install-dialog" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
+    <ol class="install-steps"><li>Abre esta página en <strong>Safari</strong> en tu iPhone.</li><li>Toca el botón <strong>Compartir</strong> <span aria-hidden="true">□↑</span>.</li><li>Elige <strong>Añadir a pantalla de inicio</strong> y confirma.</li></ol>
+    <p class="install-footnote">La app guardará las cuentas y movimientos en ese iPhone. No se sincronizan con otros dispositivos.</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
