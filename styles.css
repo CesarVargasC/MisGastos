@@ -188,6 +188,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .allocation-input-hint { min-width: 74px; color: var(--muted); text-align: right; font-size: 10px; }
 .daily-remainder { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 17px 18px; margin-top: 14px; border-radius: 13px; color: var(--forest); background: #e5eadc; }
 .daily-remainder-label { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; }
+.daily-remainder-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.daily-remainder-name { display: block; }
+.daily-remainder-label small { display: block; color: #6f7a70; font-size: 10px; font-weight: 500; }
 .daily-remainder-value { text-align: right; font-size: 15px; font-weight: 700; }
 .daily-remainder-value small { display: block; margin-top: 4px; color: #6f7a70; font-size: 10px; font-weight: 500; }
 .daily-remainder.is-negative { color: #9b443a; background: #f3e4dc; }

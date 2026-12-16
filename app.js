@@ -358,7 +358,7 @@
       $('#daily-remainder').innerHTML = emptyState('Falta Cuenta diaria', 'Añade o renombra una cuenta como “Cuenta diaria” para calcular el restante.');
     } else {
       const daily = state.accounts.find(account => account.isDaily);
-      $('#daily-remainder').innerHTML = `<span class="daily-remainder-label"><span class="account-visual">${accountIcon()}</span><span>${escapeHTML(daily.name)}<small>Restante automático</small></span></span><span class="daily-remainder-value" id="daily-remainder-value"></span>`;
+      $('#daily-remainder').innerHTML = `<span class="daily-remainder-label"><span class="account-visual">${accountIcon()}</span><span class="daily-remainder-copy"><span class="daily-remainder-name">${escapeHTML(daily.name)}</span><small>Restante automático</small></span></span><span class="daily-remainder-value" id="daily-remainder-value"></span>`;
     }
     updateDistributionSummary();
   }
