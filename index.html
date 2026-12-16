@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=15">
+  <link rel="stylesheet" href="./styles.css?v=17">
   <title>Mis gastos</title>
 </head>
 <body>
@@ -217,6 +217,7 @@
     <form id="account-form" novalidate>
       <div class="dialog-heading"><div><p class="eyebrow">TU DINERO</p><h2 id="account-dialog-title">Nueva cuenta</h2></div><button class="icon-button dialog-close" type="button" data-close="account-dialog" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
       <label class="field-label" id="account-name-label">Nombre de la cuenta<input id="account-name" name="name" type="text" maxlength="36" placeholder="Ej. Cuenta diaria" required></label>
+      <label class="field-label" id="account-type-label">Tipo de cuenta<select id="account-type" name="type"><option value="savings">Ahorro · saldo verde</option><option value="debt">Deuda · saldo rojo</option></select></label>
       <label class="field-label" id="opening-label">Saldo inicial<div class="amount-input"><input id="account-opening" name="opening" type="text" inputmode="decimal" placeholder="0" required><span>MXN</span></div></label>
       <p class="form-error" id="account-error" role="alert" hidden></p>
       <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="account-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar cuenta</button></div>
@@ -245,6 +246,6 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=15" defer></script>
+  <script src="./app.js?v=17" defer></script>
 </body>
 </html>

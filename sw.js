@@ -1,9 +1,9 @@
-const CACHE_NAME = 'mis-gastos-pwa-v15';
+const CACHE_NAME = 'mis-gastos-pwa-v17';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=15',
-  './app.js?v=15',
+  './styles.css?v=17',
+  './app.js?v=17',
   './manifest.webmanifest',
   './icon.svg',
   './apple-touch-icon.png',

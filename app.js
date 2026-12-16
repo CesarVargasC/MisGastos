@@ -7,7 +7,9 @@
     ...['Despensa', 'Mantenimiento Casa', 'Gasolina', 'Carro', 'Mascotas', 'Psicología', 'Salud', 'Cuidado personal'].map(name => ({ name, parent: 'Gastos necesarios' })),
     ...['Comidas fuera', 'Decoración casa', 'Regalos', 'Entretenimiento', 'Deporte', 'Viaje gastos', 'Transporte', 'Ropa'].map(name => ({ name, parent: 'Gustos' }))
   ];
-  const INITIAL_ACCOUNTS = ['Cuenta diaria', 'Ahorro Terreno', 'Gastos compartidos', 'Apartados', 'Ahorrito', 'Fondo de emergencia'];
+  const INITIAL_ACCOUNTS = ['Cuenta diaria', 'Fondo de emergencia', 'Ahorro'];
+  const DEFAULT_DEBT_ACCOUNT = 'Deuda de tarjeta';
+  const LEGACY_UNUSED_ACCOUNTS = ['Gastos compartidos', 'Apartados', 'Ahorrito'];
   const INCOME_CATEGORIES = ['Salario', 'Bonos', 'Pagos'];
   const OLD_CATEGORY_MAP = {
     'Alimentación': 'Despensa',
@@ -46,12 +48,12 @@
   function defaultAccounts() {
     return [
       ...INITIAL_ACCOUNTS.map(name => ({ id: makeId(), name, openingBalance: 0, isDebt: false, isDaily: name === 'Cuenta diaria' })),
-      { id: makeId(), name: 'Deuda', openingBalance: 0, isDebt: true }
+      { id: makeId(), name: DEFAULT_DEBT_ACCOUNT, openingBalance: 0, isDebt: true }
     ];
   }
 
   function defaultState() {
-    return { accounts: defaultAccounts(), movements: [], categories: defaultCategories(), distribution: { salary: 0, allocations: {} }, seedVersion: 2 };
+    return { accounts: defaultAccounts(), movements: [], categories: defaultCategories(), distribution: { salary: 0, allocations: {} }, seedVersion: 3 };
   }
 
   function normalizeCategories(savedCategories) {
@@ -81,13 +83,38 @@
           isDebt: Boolean(account.isDebt || account.type === 'debt'),
           isDaily: Boolean(account.isDaily || account.name?.toLocaleLowerCase() === 'cuenta diaria')
         })) : [];
-        if (saved.seedVersion !== 2) {
+        if (Number(saved.seedVersion) < 3) {
+          const daily = accounts.find(account => account.isDaily || account.name.toLocaleLowerCase() === 'cuenta diaria');
+          const emergency = accounts.find(account => account.name.toLocaleLowerCase() === 'fondo de emergencia');
+          const oldSavings = accounts.find(account => account.name.toLocaleLowerCase() === 'ahorro terreno');
+          const savings = accounts.find(account => account.name.toLocaleLowerCase() === 'ahorro');
+          const oldDebt = accounts.find(account => account.isDebt && account.name.toLocaleLowerCase() === 'deuda');
+          if (daily) daily.isDaily = true;
+          if (!savings && oldSavings) oldSavings.name = 'Ahorro';
+          else if (savings && oldSavings && oldSavings.id !== savings.id && oldSavings.openingBalance === 0
+            && !saved.movements?.some(movement => movement.accountId === oldSavings.id || movement.destinationAccountId === oldSavings.id)) {
+            accounts.splice(accounts.indexOf(oldSavings), 1);
+            if (saved.distribution?.allocations) delete saved.distribution.allocations[oldSavings.id];
+          }
+          if (oldDebt) oldDebt.name = DEFAULT_DEBT_ACCOUNT;
+
           for (const name of INITIAL_ACCOUNTS) {
             if (!accounts.some(account => account.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
               accounts.push({ id: makeId(), name, openingBalance: 0, isDebt: false, isDaily: name === 'Cuenta diaria' });
             }
           }
-          if (!accounts.some(account => account.isDebt)) accounts.push({ id: makeId(), name: 'Deuda', openingBalance: 0, isDebt: true });
+          if (!accounts.some(account => account.name.toLocaleLowerCase() === DEFAULT_DEBT_ACCOUNT.toLocaleLowerCase())) {
+            accounts.push({ id: makeId(), name: DEFAULT_DEBT_ACCOUNT, openingBalance: 0, isDebt: true, isDaily: false });
+          }
+
+          for (const legacyName of LEGACY_UNUSED_ACCOUNTS) {
+            const legacyAccount = accounts.find(account => account.name.toLocaleLowerCase() === legacyName.toLocaleLowerCase());
+            const hasMovements = legacyAccount && saved.movements?.some(movement => movement.accountId === legacyAccount.id || movement.destinationAccountId === legacyAccount.id);
+            if (legacyAccount && legacyAccount.openingBalance === 0 && !hasMovements) {
+              accounts.splice(accounts.indexOf(legacyAccount), 1);
+              if (saved.distribution?.allocations) delete saved.distribution.allocations[legacyAccount.id];
+            }
+          }
         } else if (!accounts.length) {
           accounts.push(...defaultAccounts());
         }
@@ -110,7 +137,7 @@
         }) : [];
         const savedDistribution = saved.distribution && typeof saved.distribution === 'object' ? saved.distribution : {};
         const allocations = savedDistribution.allocations && typeof savedDistribution.allocations === 'object' ? savedDistribution.allocations : {};
-        return {
+        const loadedState = {
           accounts,
           movements,
           categories: normalizeCategories(saved.categories),
@@ -118,8 +145,12 @@
             salary: Number(savedDistribution.salary) || 0,
             allocations: Object.fromEntries(Object.entries(allocations).map(([id, amount]) => [id, Number(amount) || 0]))
           },
-          seedVersion: 2
+          seedVersion: 3
         };
+        if (Number(saved.seedVersion) < 3) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loadedState));
+        }
+        return loadedState;
       }
     } catch {
       return defaultState();
@@ -128,7 +159,7 @@
   }
 
   function saveState() {
-    state.seedVersion = 2;
+    state.seedVersion = 3;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     render();
   }
@@ -524,9 +555,12 @@
     editingAccountId = account?.id || null;
     $('#account-dialog-title').textContent = account ? account.isDebt ? 'Editar deuda' : 'Editar cuenta' : 'Nueva cuenta';
     $('#account-name').value = account?.name || '';
-    $('#account-name').disabled = Boolean(account?.isDebt);
+    $('#account-name').disabled = false;
     $('#account-name-label').firstChild.textContent = account?.isDebt ? 'Nombre de la deuda' : 'Nombre de la cuenta';
-    $('#opening-label').firstChild.textContent = account?.isDebt ? 'Deuda inicial' : 'Saldo inicial';
+    $('#account-type').value = account?.isDebt ? 'debt' : 'savings';
+    $('#account-type-label').hidden = Boolean(account?.isDaily);
+    $('#account-opening').placeholder = '0';
+    $('#opening-label').firstChild.textContent = account?.isDebt ? 'Deuda inicial (se mostrará negativa)' : 'Saldo inicial';
     $('#account-opening').value = account ? String(account.openingBalance).replace('.', ',') : '';
     $('#account-error').hidden = true;
     const deleteButton = $('#delete-account');
@@ -535,7 +569,7 @@
       ? 'Eliminar cuenta y movimientos asociados'
       : 'Eliminar cuenta';
     accountDialog.showModal();
-    setTimeout(() => { if (!account?.isDebt) $('#account-name').focus(); else $('#account-opening').focus(); }, 40);
+    setTimeout(() => $('#account-name').focus(), 40);
   }
 
   function saveMovement(event) {
@@ -578,6 +612,7 @@
     event.preventDefault();
     const name = $('#account-name').value.trim();
     const openingBalance = parseAmount($('#account-opening').value);
+    const isDebt = $('#account-type').value === 'debt';
     const error = $('#account-error');
     if ((!name && !editingAccountId) || openingBalance === null || openingBalance < 0) {
       error.textContent = 'Escribe un nombre y un saldo inicial igual o mayor que cero.';
@@ -590,18 +625,24 @@
       error.hidden = false;
       return;
     }
-    if (!existing?.isDebt && state.accounts.some(item => item.id !== editingAccountId && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+    if (state.accounts.some(item => item.id !== editingAccountId && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
       error.textContent = 'Ya existe una cuenta con ese nombre.';
+      error.hidden = false;
+      return;
+    }
+    if (name.toLocaleLowerCase() === 'cuenta diaria' && isDebt) {
+      error.textContent = 'Cuenta diaria debe ser de ahorro porque recibe el restante del salario.';
       error.hidden = false;
       return;
     }
     if (existing) state.accounts = state.accounts.map(item => item.id === existing.id ? {
       ...item,
-      name: existing.isDebt ? existing.name : name,
+      name,
+      isDebt: existing.isDaily ? false : isDebt,
       openingBalance,
       isDaily: Boolean(existing.isDaily || name.toLocaleLowerCase() === 'cuenta diaria')
     } : item);
-    else state.accounts.push({ id: makeId(), name, openingBalance, isDebt: false, isDaily: name.toLocaleLowerCase() === 'cuenta diaria' });
+    else state.accounts.push({ id: makeId(), name, openingBalance, isDebt, isDaily: name.toLocaleLowerCase() === 'cuenta diaria' });
     saveState();
     accountDialog.close();
     showToast(existing ? 'Cuenta actualizada' : 'Cuenta añadida');
