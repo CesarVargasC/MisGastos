@@ -23,8 +23,11 @@
   let movementKind = 'expense';
   let editingMovementId = null;
   let editingAccountId = null;
+  let editingAllocationAccountId = null;
   let reportMonth = currentMonth;
   let allocationMode = 'amount';
+  let allocationDialogMode = 'amount';
+  let swipePointerStart = null;
   let toastTimer;
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -87,6 +90,11 @@
           if (!accounts.some(account => account.isDebt)) accounts.push({ id: makeId(), name: 'Deuda', openingBalance: 0, isDebt: true });
         } else if (!accounts.length) {
           accounts.push(...defaultAccounts());
+        }
+        if (!accounts.some(account => account.isDaily)) {
+          const namedDaily = accounts.find(account => account.name.toLocaleLowerCase() === 'cuenta diaria');
+          if (namedDaily) namedDaily.isDaily = true;
+          else accounts.unshift({ id: makeId(), name: 'Cuenta diaria', openingBalance: 0, isDebt: false, isDaily: true });
         }
         const movements = Array.isArray(saved.movements) ? saved.movements.map(movement => {
           const kind = movement.kind === 'transfer' ? 'transfer' : movement.kind === 'income' ? 'income' : 'expense';
@@ -224,12 +232,14 @@
       const balance = balanceFor(account.id);
       const balanceClass = account.isDebt ? ' debt-balance' : '';
       const initialLabel = account.isDebt ? 'Deuda inicial' : 'Saldo inicial';
-      return `<div class="account-row${account.isDebt ? ' debt-account' : ''}">
-        <span class="account-visual${account.isDebt ? ' debt-visual' : ''}">${accountIcon(account.isDebt)}</span>
-        <div class="account-main"><span class="account-name">${escapeHTML(account.name)}</span><span class="account-sub">${initialLabel} ${money(account.openingBalance)}</span></div>
-        <div class="account-controls"><span class="account-balance${balanceClass}">${money(balance)}</span>
-          <button class="row-icon-button" type="button" data-edit-account="${escapeHTML(account.id)}" aria-label="Editar ${escapeHTML(account.name)}" title="Editar cuenta">${actionIcon('edit')}</button>
-          ${account.isDebt || account.isDaily || hasMovements ? '' : `<button class="row-icon-button" type="button" data-delete-account="${escapeHTML(account.id)}" aria-label="Eliminar ${escapeHTML(account.name)}" title="Eliminar cuenta">${actionIcon('delete')}</button>`}
+      return `<div class="swipe-row account-swipe-row${account.isDebt ? ' debt-account' : ''}" style="--swipe-distance:-76px">
+        <div class="swipe-actions">
+          <button class="swipe-action" type="button" data-edit-account="${escapeHTML(account.id)}" aria-label="Editar ${escapeHTML(account.name)}">${actionIcon('edit')}<span>Editar</span></button>
+        </div>
+        <div class="swipe-content account-row${account.isDebt ? ' debt-account' : ''}">
+          <span class="account-visual${account.isDebt ? ' debt-visual' : ''}">${accountIcon(account.isDebt)}</span>
+          <div class="account-main"><span class="account-name">${escapeHTML(account.name)}</span><span class="account-sub">${initialLabel} ${money(account.openingBalance)}</span></div>
+          <div class="account-controls"><span class="account-balance${balanceClass}">${money(balance)}</span></div>
         </div>
       </div>`;
     }).join('');
@@ -335,11 +345,13 @@
     $('#allocation-list').innerHTML = accounts.map(account => {
       const amount = Number(state.distribution.allocations[account.id]) || 0;
       const percentage = allocationPercent(account.id);
-      const value = allocationMode === 'amount' ? (amount ? String(amount).replace('.', ',') : '') : percentage.toFixed(2).replace('.', ',');
       const hint = allocationMode === 'amount' ? `${percentage.toFixed(1)}% del salario` : `${money(amount)} al mes`;
-      return `<div class="allocation-row">
-        <div class="allocation-account"><span class="account-visual${account.isDebt ? ' debt-visual' : ''}">${accountIcon(account.isDebt)}</span><div><div class="allocation-account-name">${escapeHTML(account.name)}</div><div class="allocation-account-note">${account.isDebt ? 'Abono planeado' : 'Aportación mensual'}</div></div></div>
-        <div class="allocation-input-wrap"><input class="allocation-input" type="text" inputmode="decimal" data-allocation-account="${escapeHTML(account.id)}" aria-label="${allocationMode === 'amount' ? 'Importe' : 'Porcentaje'} para ${escapeHTML(account.name)}" placeholder="${allocationMode === 'amount' ? '0' : '0,00'}" value="${value}"><span class="allocation-input-hint" data-allocation-hint="${escapeHTML(account.id)}">${hint}</span></div>
+      return `<div class="swipe-row allocation-swipe-row" style="--swipe-distance:-76px">
+        <div class="swipe-actions"><button class="swipe-action" type="button" data-edit-allocation="${escapeHTML(account.id)}" aria-label="Editar distribución para ${escapeHTML(account.name)}">${actionIcon('edit')}<span>Editar</span></button></div>
+        <div class="swipe-content allocation-row">
+          <div class="allocation-account"><span class="account-visual${account.isDebt ? ' debt-visual' : ''}">${accountIcon(account.isDebt)}</span><div><div class="allocation-account-name">${escapeHTML(account.name)}</div><div class="allocation-account-note">${account.isDebt ? 'Abono planeado' : 'Aportación mensual'}</div></div></div>
+          <div class="allocation-values"><strong class="allocation-value">${money(amount)}</strong><span class="allocation-input-hint" data-allocation-hint="${escapeHTML(account.id)}">${hint}</span></div>
+        </div>
       </div>`;
     }).join('');
     if (!state.accounts.some(account => account.isDaily)) {
@@ -364,14 +376,59 @@
     for (const account of allocationAccounts()) {
       const hint = $(`[data-allocation-hint="${account.id}"]`);
       if (!hint) continue;
-      const input = $(`[data-allocation-account="${account.id}"]`);
-      if (allocationMode === 'percent' && input && document.activeElement !== input) {
-        input.value = allocationPercent(account.id).toFixed(2).replace('.', ',');
-      }
       hint.textContent = allocationMode === 'amount'
         ? `${allocationPercent(account.id).toFixed(1)}% del salario`
         : `${money(state.distribution.allocations[account.id] || 0)} al mes`;
     }
+  }
+
+  function openAllocationForm(accountId) {
+    const account = state.accounts.find(item => item.id === accountId);
+    if (!account || account.isDaily) return;
+    editingAllocationAccountId = accountId;
+    allocationDialogMode = allocationMode;
+    $('#allocation-dialog-title').textContent = `Editar ${account.name}`;
+    $('#allocation-dialog-account').textContent = account.isDebt ? 'Abono planeado de deuda' : 'Aportación informativa mensual';
+    updateAllocationDialogMode();
+    $('#allocation-dialog').showModal();
+  }
+
+  function updateAllocationDialogMode() {
+    const accountId = editingAllocationAccountId;
+    const amount = Number(state.distribution.allocations[accountId]) || 0;
+    $$('.allocation-dialog-mode [data-dialog-mode]').forEach(button => {
+      button.classList.toggle('is-selected', button.dataset.dialogMode === allocationDialogMode);
+    });
+    $('#allocation-edit-label').firstChild.textContent = allocationDialogMode === 'amount' ? 'Importe mensual' : 'Porcentaje del salario';
+    $('#allocation-edit-suffix').textContent = allocationDialogMode === 'amount' ? 'MXN' : '%';
+    $('#allocation-edit-value').value = allocationDialogMode === 'amount'
+      ? String(amount).replace('.', ',')
+      : allocationPercent(accountId).toFixed(2).replace('.', ',');
+    updateAllocationDialogPreview();
+  }
+
+  function updateAllocationDialogPreview() {
+    const amount = parseAmount($('#allocation-edit-value').value) || 0;
+    const salary = Number(state.distribution.salary) || 0;
+    const equivalent = allocationDialogMode === 'amount' ? amount : salary * amount / 100;
+    const percentage = salary > 0 ? (equivalent / salary) * 100 : 0;
+    $('#allocation-dialog-preview').textContent = allocationDialogMode === 'amount'
+      ? `${percentage.toFixed(1)}% del salario · ${money(amount)} al mes`
+      : `${money(equivalent)} al mes`;
+  }
+
+  function saveAllocation(event) {
+    event.preventDefault();
+    const account = state.accounts.find(item => item.id === editingAllocationAccountId);
+    const enteredValue = parseAmount($('#allocation-edit-value').value);
+    if (!account || account.isDaily || enteredValue === null || enteredValue < 0) return;
+    state.distribution.allocations[account.id] = allocationDialogMode === 'percent'
+      ? Math.round((state.distribution.salary * enteredValue / 100 + Number.EPSILON) * 100) / 100
+      : enteredValue;
+    saveDistribution();
+    $('#allocation-dialog').close();
+    renderDistribution();
+    showToast('Distribución actualizada');
   }
 
   function render() {
@@ -473,8 +530,10 @@
     $('#account-opening').value = account ? String(account.openingBalance).replace('.', ',') : '';
     $('#account-error').hidden = true;
     const deleteButton = $('#delete-account');
-    const hasMovements = account && state.movements.some(item => item.accountId === account.id || item.destinationAccountId === account.id);
-    deleteButton.hidden = !account || account.isDebt || hasMovements;
+    deleteButton.hidden = !account || account.isDaily;
+    deleteButton.textContent = account && state.movements.some(item => item.accountId === account.id || item.destinationAccountId === account.id)
+      ? 'Eliminar cuenta y movimientos asociados'
+      : 'Eliminar cuenta';
     accountDialog.showModal();
     setTimeout(() => { if (!account?.isDebt) $('#account-name').focus(); else $('#account-opening').focus(); }, 40);
   }
@@ -526,12 +585,22 @@
       return;
     }
     const existing = state.accounts.find(item => item.id === editingAccountId);
+    if (name.toLocaleLowerCase() === 'cuenta diaria' && state.accounts.some(item => item.isDaily && item.id !== editingAccountId)) {
+      error.textContent = 'Ya existe una Cuenta diaria. Renombra esa cuenta en lugar de crear otra.';
+      error.hidden = false;
+      return;
+    }
     if (!existing?.isDebt && state.accounts.some(item => item.id !== editingAccountId && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
       error.textContent = 'Ya existe una cuenta con ese nombre.';
       error.hidden = false;
       return;
     }
-    if (existing) state.accounts = state.accounts.map(item => item.id === existing.id ? { ...item, name: existing.isDebt ? existing.name : name, openingBalance } : item);
+    if (existing) state.accounts = state.accounts.map(item => item.id === existing.id ? {
+      ...item,
+      name: existing.isDebt ? existing.name : name,
+      openingBalance,
+      isDaily: Boolean(existing.isDaily || name.toLocaleLowerCase() === 'cuenta diaria')
+    } : item);
     else state.accounts.push({ id: makeId(), name, openingBalance, isDebt: false, isDaily: name.toLocaleLowerCase() === 'cuenta diaria' });
     saveState();
     accountDialog.close();
@@ -568,14 +637,26 @@
 
   function deleteAccount(id) {
     const account = state.accounts.find(item => item.id === id);
-    if (!account || account.isDebt || state.movements.some(item => item.accountId === id || item.destinationAccountId === id)) return;
-    if (!window.confirm(`¿Eliminar la cuenta “${account.name}”?`)) return;
+    if (!account || account.isDaily || state.accounts.length <= 1) return;
+    const linkedMovements = state.movements.filter(item => item.accountId === id || item.destinationAccountId === id);
+    const message = linkedMovements.length
+      ? `¿Eliminar “${account.name}” y borrar también sus ${linkedMovements.length} movimientos asociados? Se recalcularán los saldos y resúmenes.`
+      : `¿Eliminar la cuenta “${account.name}”?`;
+    if (!window.confirm(message)) return;
     state.accounts = state.accounts.filter(item => item.id !== id);
+    state.movements = state.movements.filter(item => item.accountId !== id && item.destinationAccountId !== id);
+    delete state.distribution.allocations[id];
     saveState();
     showToast('Cuenta eliminada');
   }
 
   document.addEventListener('click', event => {
+    const swipeAction = event.target.closest('.swipe-action');
+    if (swipeAction) {
+      swipeAction.closest('.swipe-row')?.classList.remove('is-swiped');
+    } else if (!event.target.closest('.swipe-row')) {
+      $$('.swipe-row.is-swiped').forEach(row => row.classList.remove('is-swiped'));
+    }
     const viewButton = event.target.closest('[data-view]');
     if (viewButton) return navigate(viewButton.dataset.view);
     const closeButton = event.target.closest('[data-close]');
@@ -590,9 +671,30 @@
     if (removeMovement) return deleteMovement(removeMovement.dataset.deleteMovement);
     const editAccount = event.target.closest('[data-edit-account]');
     if (editAccount) return openAccountForm(editAccount.dataset.editAccount);
+    const editAllocation = event.target.closest('[data-edit-allocation]');
+    if (editAllocation) return openAllocationForm(editAllocation.dataset.editAllocation);
     const removeAccount = event.target.closest('[data-delete-account]');
     if (removeAccount) return deleteAccount(removeAccount.dataset.deleteAccount);
   });
+
+  document.addEventListener('pointerdown', event => {
+    const content = event.target.closest('.swipe-content');
+    if (!content || event.target.closest('button, input, select')) return;
+    swipePointerStart = { x: event.clientX, y: event.clientY, content };
+  });
+  document.addEventListener('pointerup', event => {
+    if (!swipePointerStart) return;
+    const deltaX = event.clientX - swipePointerStart.x;
+    const deltaY = event.clientY - swipePointerStart.y;
+    if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+      const currentRow = swipePointerStart.content.closest('.swipe-row');
+      $$('.swipe-row.is-swiped').forEach(row => { if (row !== currentRow) row.classList.remove('is-swiped'); });
+      if (deltaX < 0) currentRow.classList.add('is-swiped');
+      else currentRow.classList.remove('is-swiped');
+    }
+    swipePointerStart = null;
+  });
+  document.addEventListener('pointercancel', () => { swipePointerStart = null; });
 
   $('#new-expense').addEventListener('click', () => populateMovementForm(null, 'expense'));
   $('#new-income').addEventListener('click', () => populateMovementForm(null, 'income'));
@@ -635,6 +737,8 @@
   $('#delete-account').addEventListener('click', () => {
     if (editingAccountId) {
       const id = editingAccountId;
+      const account = state.accounts.find(item => item.id === id);
+      if (!account || account.isDaily || state.accounts.length <= 1) return;
       accountDialog.close();
       deleteAccount(id);
     }
@@ -648,19 +752,14 @@
     allocationMode = button.dataset.allocationMode;
     renderDistribution();
   }));
-  $('#allocation-list').addEventListener('input', event => {
-    const input = event.target.closest('[data-allocation-account]');
-    if (!input) return;
-    const enteredValue = parseAmount(input.value) || 0;
-    const accountId = input.dataset.allocationAccount;
-    state.distribution.allocations[accountId] = allocationMode === 'percent'
-      ? Math.round((state.distribution.salary * enteredValue / 100 + Number.EPSILON) * 100) / 100
-      : enteredValue;
-    saveDistribution();
-    updateDistributionSummary();
-  });
+  $('#allocation-form').addEventListener('submit', saveAllocation);
+  $('#allocation-edit-value').addEventListener('input', updateAllocationDialogPreview);
+  $$('.allocation-dialog-mode [data-dialog-mode]').forEach(button => button.addEventListener('click', () => {
+    allocationDialogMode = button.dataset.dialogMode;
+    updateAllocationDialogMode();
+  }));
 
-  for (const dialog of [movementDialog, accountDialog, $('#install-dialog')]) {
+  for (const dialog of [movementDialog, accountDialog, $('#allocation-dialog'), $('#install-dialog')]) {
     dialog.addEventListener('click', event => {
       if (event.target === dialog) dialog.close();
     });

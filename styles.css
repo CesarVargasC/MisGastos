@@ -94,8 +94,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .text-button { padding: 7px 0 7px 9px; border: 0; background: transparent; color: var(--moss); font-size: 11px; font-weight: 700; }
 .text-button span { padding-left: 3px; }
 .account-list, .movement-list, .category-list { display: grid; }
-.account-row { min-height: 64px; display: grid; grid-template-columns: 39px minmax(0,1fr) auto; align-items: center; gap: 11px; border-bottom: 1px solid var(--line); }
-.account-row:first-child { border-top: 1px solid var(--line); }
+.swipe-row { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.swipe-row:first-child { border-top: 1px solid var(--line); }
+.swipe-actions { position: absolute; inset: 0 0 0 auto; display: flex; align-items: stretch; justify-content: flex-end; background: #e6e9df; }
+.swipe-action { min-width: 76px; padding: 0 12px; border: 0; display: grid; align-content: center; justify-items: center; gap: 4px; color: var(--forest); background: transparent; font-size: 10px; font-weight: 700; }
+.swipe-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.swipe-action.is-destructive { color: #a64f43; background: #f3e4dc; }
+.swipe-content { position: relative; z-index: 1; background: var(--paper); transition: transform .2s ease; touch-action: pan-y; user-select: none; }
+.swipe-row.is-swiped .swipe-content { transform: translateX(var(--swipe-distance, -76px)); }
+.account-row { min-height: 64px; display: grid; grid-template-columns: 39px minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 0 3px; }
 .account-visual, .movement-visual { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: var(--forest); background: #e5ecdc; }
 .account-visual svg, .movement-visual svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .account-main { min-width: 0; display: grid; gap: 4px; }
@@ -171,13 +178,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .allocation-mode-option { min-height: 32px; padding: 0 11px; border: 0; border-radius: 8px; color: #707b72; background: transparent; font-size: 10px; font-weight: 700; }
 .allocation-mode-option.is-selected { color: var(--forest); background: var(--white); box-shadow: 0 1px 5px rgba(31,54,43,.08); }
 .allocation-list { border-top: 1px solid var(--line); }
-.allocation-row { min-height: 76px; display: grid; grid-template-columns: minmax(0,1fr) minmax(150px, 220px); align-items: center; gap: 18px; border-bottom: 1px solid var(--line); }
+.allocation-row { min-height: 76px; display: grid; grid-template-columns: minmax(0,1fr) minmax(135px, 200px); align-items: center; gap: 18px; padding: 0 3px; }
 .allocation-account { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .allocation-account .account-visual { flex: 0 0 38px; }
 .allocation-account-name { color: var(--ink); font-size: 12px; font-weight: 700; }
 .allocation-account-note { margin-top: 4px; color: var(--muted); font-size: 10px; }
-.allocation-input-wrap { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 9px; }
-.allocation-input { width: 100%; min-width: 0; height: 39px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--white); text-align: right; font-size: 12px; font-weight: 700; }
+.allocation-values { display: grid; justify-items: end; gap: 4px; }
+.allocation-value { color: var(--ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .allocation-input-hint { min-width: 74px; color: var(--muted); text-align: right; font-size: 10px; }
 .daily-remainder { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 17px 18px; margin-top: 14px; border-radius: 13px; color: var(--forest); background: #e5eadc; }
 .daily-remainder-label { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; }
@@ -186,6 +193,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .daily-remainder.is-negative { color: #9b443a; background: #f3e4dc; }
 .allocation-warning { margin: 10px 0 0; color: #9b443a; font-size: 11px; line-height: 1.45; }
 .allocation-warning[hidden] { display: none; }
+.allocation-dialog-account { margin: -7px 0 15px; color: var(--muted); font-size: 12px; }
+.allocation-dialog-mode { margin: 0 0 15px; }
+.allocation-dialog-preview { min-height: 18px; margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+.allocation-row .swipe-content { background: var(--paper); }
 
 .history-add { min-height: 42px; padding: 0 15px; }
 .history-add span { color: var(--lime); font-size: 19px; font-weight: 400; }
@@ -230,6 +241,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
 .dialog-actions .button { min-width: 106px; padding: 0 16px; }
 .delete-account-button { margin-top: 16px; padding: 5px 0; border: 0; color: #a34637; background: transparent; font-size: 11px; font-weight: 700; }
+.delete-account-button:disabled { opacity: .48; cursor: not-allowed; }
 .install-steps { display: grid; gap: 14px; padding-left: 21px; color: #59665d; font-size: 13px; line-height: 1.5; }
 .install-steps strong { color: var(--forest); }
 .install-footnote { margin: 20px 0 0; padding: 13px; border-radius: 11px; background: #edf0e8; color: #67736a; font-size: 11px; line-height: 1.5; }

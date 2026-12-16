@@ -6,6 +6,8 @@ Al iniciar sin datos se crean las cuentas `Cuenta diaria`, `Ahorro Terreno`, `Ga
 
 Los ingresos tienen categorías `Salario`, `Bonos` y `Pagos`; las transferencias no usan categoría. La pestaña `Distribución` guarda un salario y una guía de importes por cuenta. Se puede editar cada asignación por importe o porcentaje; `Cuenta diaria` recibe el restante calculado automáticamente. Este plan es informativo y no crea movimientos ni cambia los saldos.
 
+En Inicio y Distribución, desliza una fila de cuenta hacia la izquierda para mostrar `Editar`. Desde el editor de cuenta puedes cambiar nombre y saldo inicial, o borrar una cuenta. Si tiene movimientos, la app pide confirmación y borra también esos movimientos para recalcular los saldos. `Cuenta diaria` se puede renombrar, pero no eliminar; siempre se conserva como la cuenta del restante. Las asignaciones de Distribución siguen ligadas a cada cuenta y desaparecen al eliminarla.
+
 La versión web guarda los datos en el almacenamiento local del navegador del dispositivo. No hay cuentas, backend ni sincronización. Conservamos también el proyecto nativo SwiftUI en `Gastos.xcodeproj`.
 
 La interfaz móvil limita los gestos de zoom para evitar ampliaciones accidentales.

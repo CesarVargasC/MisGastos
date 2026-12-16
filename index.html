@@ -224,6 +224,20 @@
     </form>
   </dialog>
 
+  <dialog class="form-dialog allocation-dialog" id="allocation-dialog">
+    <form id="allocation-form" novalidate>
+      <div class="dialog-heading"><div><p class="eyebrow">PLAN DE INGRESO</p><h2 id="allocation-dialog-title">Editar asignación</h2></div><button class="icon-button dialog-close" type="button" data-close="allocation-dialog" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
+      <p class="allocation-dialog-account" id="allocation-dialog-account"></p>
+      <div class="allocation-mode allocation-dialog-mode" role="group" aria-label="Modo de edición">
+        <button type="button" class="allocation-mode-option is-selected" data-dialog-mode="amount">Importe</button>
+        <button type="button" class="allocation-mode-option" data-dialog-mode="percent">Porcentaje</button>
+      </div>
+      <label class="field-label" id="allocation-edit-label">Importe mensual<div class="amount-input"><input id="allocation-edit-value" type="text" inputmode="decimal" placeholder="0"><span id="allocation-edit-suffix">MXN</span></div></label>
+      <p class="allocation-dialog-preview" id="allocation-dialog-preview"></p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="allocation-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar asignación</button></div>
+    </form>
+  </dialog>
+
   <dialog class="help-dialog" id="install-dialog">
     <div class="dialog-heading"><div><p class="eyebrow">ACCESO RÁPIDO</p><h2>Añádela a tu inicio</h2></div><button class="icon-button dialog-close" type="button" data-close="install-dialog" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
     <ol class="install-steps"><li>Abre esta página en <strong>Safari</strong> en tu iPhone.</li><li>Toca el botón <strong>Compartir</strong> <span aria-hidden="true">□↑</span>.</li><li>Elige <strong>Añadir a pantalla de inicio</strong> y confirma.</li></ol>
