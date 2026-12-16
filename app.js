@@ -2,10 +2,10 @@
   const STORAGE_KEY = 'mis-gastos-pwa-v1';
   const ROOT_CATEGORIES = ['Gastos fijos', 'Gastos necesarios', 'Gustos'];
   const DEFAULT_CATEGORIES = [
-    ...['Renta', 'Terreno', 'Seguro carro', 'Suscripciones', 'Teléfono'].map(name => ({ name, parent: 'Gastos fijos' })),
-    ...['Gas', 'Electricidad', 'Agua', 'Internet', 'Limpieza'].map(name => ({ name, parent: 'Gastos fijos', group: 'Servicios' })),
-    ...['Despensa', 'Mantenimiento Casa', 'Gasolina', 'Carro', 'Mascotas', 'Psicología', 'Salud', 'Cuidado personal'].map(name => ({ name, parent: 'Gastos necesarios' })),
-    ...['Comidas fuera', 'Decoración casa', 'Regalos', 'Entretenimiento', 'Deporte', 'Viaje gastos', 'Transporte', 'Ropa'].map(name => ({ name, parent: 'Gustos' }))
+    ...['Renta', 'Seguro carro', 'Suscripciones', 'Teléfono'].map(name => ({ name, parent: 'Gastos fijos' })),
+    ...['Gas', 'Electricidad', 'Agua', 'Internet'].map(name => ({ name, parent: 'Gastos fijos', group: 'Servicios' })),
+    ...['Despensa', 'Mantenimiento Casa', 'Gasolina', 'Carro', 'Mascotas', 'Salud', 'Cuidado personal'].map(name => ({ name, parent: 'Gastos necesarios' })),
+    ...['Comidas fuera', 'Regalos', 'Entretenimiento', 'Deporte', 'Viaje gastos', 'Transporte', 'Ropa'].map(name => ({ name, parent: 'Gustos' }))
   ];
   const INITIAL_ACCOUNTS = ['Cuenta diaria', 'Fondo de emergencia', 'Ahorro'];
   const DEFAULT_DEBT_ACCOUNT = 'Deuda de tarjeta';
